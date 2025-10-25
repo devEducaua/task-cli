@@ -1,0 +1,106 @@
+// const configFilePath = "tasks-cli/tasks.json"
+const configFilePath = "tasks.json"
+
+
+type Task = { 
+    id: number, 
+    description: string, 
+    status: "todo" | "in-progress" | "done",
+    createdAt: Date, 
+    updatedAt: Date 
+};
+
+
+const makeConfigIfNotExists = async () => {
+    const file = Bun.file(configFilePath);
+
+    const exists = await file.exists();
+
+    const defaultFile = {
+        tasks: []
+    }
+
+    if (!exists) {
+        console.log("[tasks]: making config file");
+        Bun.write(configFilePath, JSON.stringify(defaultFile));
+    }
+}
+
+const addTask = async (description: string | undefined) => {
+    if (!description) {
+        console.log("[tasks]: pass the description");
+        return;
+    }
+
+    const file = Bun.file(configFilePath);
+    const json = await file.json();
+
+    const lastId = json.tasks.length === 0 ? 0 : json.tasks[json.tasks.length -1].id;
+
+    const taskObj: Task = {
+        id: lastId + 1,
+        description: description,
+        status: "todo",
+        createdAt: new Date(),
+        updatedAt: new Date()
+    }
+
+    json.tasks.push(taskObj);
+
+    Bun.write(configFilePath, JSON.stringify(json));
+
+    console.log("task added");
+}
+
+const listTasks = async () => {
+    const file = Bun.file(configFilePath);
+    const json = await file.json();
+
+    const arr = json.tasks;
+
+    for (const task of arr) {
+        console.log(`${task.id}. [${task.status}] ${task.description}`);
+    }
+}
+
+const updateTask = async (id: number | undefined, newDescription: string | undefined) => {
+    const file = Bun.file(configFilePath);
+    const json = await file.json();
+
+    if (!id || !newDescription) {
+        console.log("[tasks]: pass the Id and the new Description");
+        return;
+    }
+
+    for (const task of json.tasks) {
+        if (task.id == id) {
+            task.description = newDescription;
+
+            Bun.write(configFilePath, JSON.stringify(json));
+
+            console.log(`${task.id}. [${task.status}] ${task.description}`);
+            return;
+        }
+    }
+
+    console.log("[tasks]: task not found");
+}
+
+makeConfigIfNotExists();
+
+const argv = Bun.argv.slice(2);
+
+switch (argv[0]) {
+    case "add":
+        addTask(argv[1]);
+        break;
+    case "list":
+        listTasks();
+        break;
+    case "update":
+        const id = argv[1];
+        const description = argv[2];
+
+        updateTask(Number(id), description);
+        break;
+}
