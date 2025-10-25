@@ -25,6 +25,10 @@ const makeConfigIfNotExists = async () => {
     }
 }
 
+const saveToConfig = async (json: any) => {
+    Bun.write(configFilePath, JSON.stringify(json));
+}
+
 const addTask = async (description: string | undefined) => {
     if (!description) {
         console.log("[tasks]: pass the description");
@@ -46,12 +50,12 @@ const addTask = async (description: string | undefined) => {
 
     json.tasks.push(taskObj);
 
-    Bun.write(configFilePath, JSON.stringify(json));
+    saveToConfig(json);
 
     console.log("task added");
 }
 
-const listTasks = async (filter: string | undefined) => {
+const listTasks = async () => {
     const file = Bun.file(configFilePath);
     const json = await file.json();
 
@@ -61,6 +65,23 @@ const listTasks = async (filter: string | undefined) => {
 
     for (const task of arr) {
         console.log(`${task.id}. [${task.status}] ${task.description}`);
+    }
+}
+
+const listTasksByFilter = async (filter: string | undefined) => {
+    if (!filter) return;
+
+    const file = Bun.file(configFilePath);
+    const json = await file.json();
+
+    const arr = json.tasks;
+
+    if (arr.length === 0) return;
+
+    for (const task of arr) {
+        if (task.status == filter) {
+            console.log(`${task.id}. ${task.description}`);
+        }
     }
 }
 
@@ -77,8 +98,7 @@ const updateTask = async (id: number | undefined, newDescription: string | undef
         if (task.id == id) {
             task.description = newDescription;
 
-            Bun.write(configFilePath, JSON.stringify(json));
-
+            saveToConfig(json);
             console.log(`${task.id}. [${task.status}] ${task.description}`);
             return;
         }
@@ -98,8 +118,24 @@ const deleteTask = async (id: number | undefined) => {
 
     json.tasks.splice(id-1, id);
     
-    Bun.write(configFilePath, JSON.stringify(json));
-    console.log(`task deleted`);
+    saveToConfig(json);
+    console.log(`[tasks]: task deleted`);
+}
+
+const markTask = async (markAs: string | undefined, id: number | undefined) => {
+    const file = Bun.file(configFilePath);
+    const json = await file.json();
+
+    for (const task of json.tasks) {
+        if (task.id == id) {
+            task.status = markAs;
+
+            saveToConfig(json);
+            console.log(`[tasks]: task ${id} marked as: ${markAs}`);
+            return;
+        }
+    }
+    console.log("[tasks]: task not found");
 }
 
 makeConfigIfNotExists();
@@ -115,7 +151,14 @@ switch (argv[0]) {
     case "list":
 
         const listFilter = argv[1];
-        listTasks(listFilter);
+
+        if (!listFilter) {
+            listTasks();
+            break;
+        }
+
+        listTasksByFilter(listFilter);
+
         break;
 
     case "update":
@@ -128,5 +171,15 @@ switch (argv[0]) {
     case "delete":
         const deleteId = Number(argv[1]);
         deleteTask(deleteId);
+        break;
+
+    case "mark-in-progress":
+        const progressId = Number(argv[1]);
+        markTask("in-progress", progressId);
+        break;
+
+    case "mark-done":
+        const doneId = Number(argv[1]);
+        markTask("done", doneId);
         break;
 }
