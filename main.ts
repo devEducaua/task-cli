@@ -1,7 +1,6 @@
 // const configFilePath = "tasks-cli/tasks.json"
 const configFilePath = "tasks.json"
 
-
 type Task = { 
     id: number, 
     description: string, 
@@ -52,11 +51,13 @@ const addTask = async (description: string | undefined) => {
     console.log("task added");
 }
 
-const listTasks = async () => {
+const listTasks = async (filter: string | undefined) => {
     const file = Bun.file(configFilePath);
     const json = await file.json();
 
     const arr = json.tasks;
+
+    if (arr.length === 0) return;
 
     for (const task of arr) {
         console.log(`${task.id}. [${task.status}] ${task.description}`);
@@ -86,21 +87,46 @@ const updateTask = async (id: number | undefined, newDescription: string | undef
     console.log("[tasks]: task not found");
 }
 
+const deleteTask = async (id: number | undefined) => {
+    const file = Bun.file(configFilePath);
+    const json = await file.json();
+
+    if (!id) {
+        console.log("[tasks]: pass the Id");
+        return;
+    }
+
+    json.tasks.splice(id-1, id);
+    
+    Bun.write(configFilePath, JSON.stringify(json));
+    console.log(`task deleted`);
+}
+
 makeConfigIfNotExists();
 
 const argv = Bun.argv.slice(2);
 
 switch (argv[0]) {
+
     case "add":
         addTask(argv[1]);
         break;
+
     case "list":
-        listTasks();
+
+        const listFilter = argv[1];
+        listTasks(listFilter);
         break;
+
     case "update":
-        const id = argv[1];
+        const updateId = argv[1];
         const description = argv[2];
 
-        updateTask(Number(id), description);
+        updateTask(Number(updateId), description);
+        break;
+
+    case "delete":
+        const deleteId = Number(argv[1]);
+        deleteTask(deleteId);
         break;
 }
