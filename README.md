@@ -1,15 +1,6 @@
 # task-cli
 
-To install dependencies:
+This project is based on this reference: [task-tracker](https://roadmap.sh/projects/task-tracker).
 
-```bash
-bun install
-```
-
-To run:
-
-```bash
-bun run index.ts
-```
-
-This project was created using `bun init` in bun v1.2.5. [Bun](https://bun.sh) is a fast all-in-one JavaScript runtime.
+# dependencies
+- Bun

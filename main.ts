@@ -1,4 +1,3 @@
-// const configFilePath = "tasks-cli/tasks.json"
 const configFilePath = "tasks.json"
 
 type Task = { 
@@ -8,7 +7,6 @@ type Task = {
     createdAt: Date, 
     updatedAt: Date 
 };
-
 
 const makeConfigIfNotExists = async () => {
     const file = Bun.file(configFilePath);
@@ -182,4 +180,17 @@ switch (argv[0]) {
         const doneId = Number(argv[1]);
         markTask("done", doneId);
         break;
+    
+    default:
+        const help = `
+OPTIONS
+    add [description]              add a task
+    list [done|in-progress|todo]   list tasks
+    update [id] [description]      update task description
+    delete [id]                    delete task
+    mark-done [id]                 mark task as done
+    mark-in-progress [id]          mark task as in-progress
+`
+
+        console.log(help);
 }
